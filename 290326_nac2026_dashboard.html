@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAC2026 — Seminar Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #050d1a;
+    --surface: #0b1628;
+    --surface2: #101e35;
+    --border: #1a2e4a;
+    --accent: #00c8ff;
+    --accent2: #00ffc8;
+    --accent3: #ff6b35;
+    --accent4: #a855f7;
+    --gold: #f0b429;
+    --text: #e8f0fe;
+    --text-muted: #6b8cba;
+    --text-dim: #3d5a80;
+    --onsite: #00c8ff;
+    --online: #a855f7;
+    --hybrid: #00ffc8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,200,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px 60px;
+  }
+
+  /* Header */
+  .header {
+    padding: 40px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,200,255,0.08);
+    border: 1px solid rgba(0,200,255,0.2);
+    border-radius: 100px;
+    padding: 4px 14px;
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+
+  .header-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: blink 2s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .header h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(20px, 3vw, 32px);
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+
+  .header h1 span { color: var(--accent); }
+
+  .header-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+
+  .header-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .header-meta-item strong { color: var(--text); }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.2s;
+  }
+
+  .kpi-card:hover {
+    border-color: rgba(0,200,255,0.3);
+    transform: translateY(-2px);
+  }
+
+  .kpi-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--c, var(--accent)), transparent);
+  }
+
+  .kpi-icon {
+    font-size: 22px;
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .kpi-value span {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  /* Section layout */
+  .section {
+    margin-bottom: 32px;
+  }
+
+  .section-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 900px) {
+    .charts-row { grid-template-columns: 1fr; }
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+
+  .chart-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .chart-card-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+
+  .chart-wrap {
+    position: relative;
+    height: 300px;
+  }
+
+  /* Daily trend card - full width */
+  .chart-card-full {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .chart-wrap-tall {
+    position: relative;
+    height: 220px;
+  }
+
+  /* Table */
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .table-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .table-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .table-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .table-scroll { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th {
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 11px 16px;
+    border-bottom: 1px solid rgba(26,46,74,0.5);
+    vertical-align: middle;
+    color: var(--text);
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  tr:hover td { background: rgba(0,200,255,0.03); }
+
+  .rank-num {
+    font-family: 'Space Grotesk', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 600;
+    min-width: 24px;
+  }
+
+  .topic-name {
+    font-size: 13px;
+    line-height: 1.5;
+    max-width: 400px;
+  }
+
+  .format-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .fmt-onsite { background: rgba(0,200,255,0.1); color: var(--onsite); border: 1px solid rgba(0,200,255,0.2); }
+  .fmt-hybrid { background: rgba(0,255,200,0.1); color: var(--hybrid); border: 1px solid rgba(0,255,200,0.2); }
+  .fmt-online { background: rgba(168,85,247,0.1); color: var(--online); border: 1px solid rgba(168,85,247,0.2); }
+
+  .num-cell {
+    font-family: 'Space Grotesk', monospace;
+    font-size: 13px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .num-total { font-weight: 700; color: #fff; }
+  .num-onsite { color: var(--onsite); }
+  .num-online { color: var(--online); }
+
+  /* Util bar */
+  .util-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 130px;
+  }
+
+  .util-bar-bg {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .util-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.6s ease;
+  }
+
+  .util-pct {
+    font-family: 'Space Grotesk', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 40px;
+    text-align: right;
+  }
+
+  /* Util color scale */
+  .util-high { background: #00ffc8; }
+  .util-mid  { background: #f0b429; }
+  .util-low  { background: #ff6b35; }
+
+  .util-high-text { color: #00ffc8; }
+  .util-mid-text  { color: #f0b429; }
+  .util-low-text  { color: #ff6b35; }
+
+  /* Insights */
+  .insights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .insight-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .insight-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 3px;
+    background: var(--ic, var(--accent));
+  }
+
+  .insight-icon { font-size: 24px; margin-bottom: 10px; }
+  .insight-title { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+  .insight-body { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+  .insight-body strong { color: var(--text); }
+
+  /* Horizontal bar chart for util ranking */
+  .util-rank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .util-rank-item {
+    display: grid;
+    grid-template-columns: 24px 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .util-rank-n {
+    font-family: 'Space Grotesk', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dim);
+  }
+
+  .util-rank-label {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .util-rank-label small { font-size: 11px; color: var(--text-muted); display: block; }
+
+  .util-rank-pct {
+    font-family: 'Space Grotesk', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    min-width: 52px;
+    text-align: right;
+  }
+
+  .util-rank-bar-bg {
+    grid-column: 2 / 4;
+    height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: -6px;
+  }
+
+  .util-rank-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 0 0;
+    color: var(--text-dim);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-badge">Live Dashboard</div>
+    <h1>NAC2026 — <span>Seminar Registration</span> Dashboard</h1>
+    <div class="header-sub">การประชุมวิชาการประจำปี สวทช. ครั้งที่ 21 (the 21st NSTDA Annual Conference)</div>
+    <div class="header-meta">
+      <div class="header-meta-item">📅 ข้อมูล ณ วันที่ <strong>29 มีนาคม 2569</strong></div>
+      <div class="header-meta-item">🏛️ สัมมนาทั้งหมด <strong>40 หัวข้อ</strong></div>
+      <div class="header-meta-item">📍 Onsite 33 · Hybrid 6 · Online 1</div>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--c:#00c8ff">
+      <div class="kpi-icon">👥</div>
+      <div class="kpi-value">507</div>
+      <div class="kpi-label">ผู้ลงทะเบียนทั้งหมด</div>
+    </div>
+    <div class="kpi-card" style="--c:#00ffc8">
+      <div class="kpi-icon">🎫</div>
+      <div class="kpi-value">1,044</div>
+      <div class="kpi-label">ที่นั่งสัมมนาที่สำรอง (ทุกหัวข้อรวมกัน)</div>
+    </div>
+    <div class="kpi-card" style="--c:#f0b429">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-value">2.06<span> ที่นั่ง/คน</span></div>
+      <div class="kpi-label">เฉลี่ยที่นั่งต่อผู้ลงทะเบียน 1 คน</div>
+    </div>
+    <div class="kpi-card" style="--c:#00ffc8">
+      <div class="kpi-icon">🏆</div>
+      <div class="kpi-value">88</div>
+      <div class="kpi-label">ที่นั่งสูงสุด — Biochar Consortium (Hybrid)</div>
+    </div>
+    <div class="kpi-card" style="--c:#a855f7">
+      <div class="kpi-icon">💻</div>
+      <div class="kpi-value">147</div>
+      <div class="kpi-label">ที่นั่ง Online (Hybrid+Online sessions)</div>
+    </div>
+    <div class="kpi-card" style="--c:#ff6b35">
+      <div class="kpi-icon">📈</div>
+      <div class="kpi-value">68</div>
+      <div class="kpi-label">สูงสุดในวันเดียว (27 มี.ค. 69)</div>
+    </div>
+  </div>
+
+  <!-- Daily trend -->
+  <div class="section">
+    <div class="section-title">📆 แนวโน้มการลงทะเบียนรายวัน</div>
+    <div class="chart-card-full">
+      <div class="chart-card-title">จำนวนผู้ลงทะเบียนใหม่แต่ละวัน</div>
+      <div class="chart-card-subtitle">9–29 มีนาคม 2569 · รวม 507 ท่าน</div>
+      <div class="chart-wrap-tall">
+        <canvas id="dailyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top 7 Charts -->
+  <div class="section">
+    <div class="section-title">🥇 Top 7 Rankings</div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-card-title">7 หัวข้อที่มีผู้ลงทะเบียนสูงสุด</div>
+        <div class="chart-card-subtitle">นับจากยอดรวม Onsite + Online</div>
+        <div class="chart-wrap">
+          <canvas id="top7RegChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">7 หัวข้อที่มี Seat Utilization สูงสุด</div>
+        <div class="chart-card-subtitle">คำนวณจาก Onsite Registered / Onsite Capacity</div>
+        <div class="chart-wrap">
+          <canvas id="top7UtilChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full util ranking -->
+  <div class="section">
+    <div class="section-title">📐 Seat Utilization — Onsite Sessions ทั้งหมด (เรียงจากมากไปน้อย)</div>
+    <div class="chart-card">
+      <div class="util-rank-list" id="utilRankList"></div>
+    </div>
+  </div>
+
+  <!-- Main Table -->
+  <div class="section">
+    <div class="section-title">📋 รายละเอียดทุกหัวข้อ (เรียงจากจำนวนลงทะเบียนมากไปน้อย)</div>
+    <div class="table-card">
+      <div class="table-header">
+        <div>
+          <div class="table-title">ตารางข้อมูลสัมมนาทั้งหมด</div>
+          <div class="table-subtitle">40 หัวข้อ · รวม Onsite, Online, ที่นั่ง และ Utilization</div>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>ชื่อหัวข้อ</th>
+              <th>รูปแบบ</th>
+              <th style="text-align:right">Onsite</th>
+              <th style="text-align:right">Online</th>
+              <th style="text-align:right">รวม</th>
+              <th style="text-align:right">ที่นั่ง Onsite</th>
+              <th>Util %</th>
+            </tr>
+          </thead>
+          <tbody id="mainTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seat Util detail table -->
+  <div class="section">
+    <div class="section-title">🪑 Seat Utilization รายละเอียด</div>
+    <div class="table-card">
+      <div class="table-header">
+        <div>
+          <div class="table-title">สัดส่วนการใช้ที่นั่ง Onsite</div>
+          <div class="table-subtitle">เฉพาะหัวข้อที่มีข้อมูลจำนวนที่นั่ง · เรียงจากสูงไปต่ำ</div>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>ชื่อหัวข้อ</th>
+              <th style="text-align:right">ลงทะเบียน Onsite</th>
+              <th style="text-align:right">ที่นั่ง Onsite</th>
+              <th>สัดส่วน</th>
+            </tr>
+          </thead>
+          <tbody id="utilTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Insights -->
+  <div class="section">
+    <div class="section-title">💡 มุมมองที่น่าสนใจ</div>
+    <div class="insights-grid" id="insightsGrid"></div>
+  </div>
+
+  <footer>
+    <p>NAC2026 Dashboard · ข้อมูล ณ 29 มี.ค. 2569 · <a href="https://www.nstda.or.th/nac/2026/" target="_blank">nstda.or.th/nac/2026</a></p>
+  </footer>
+</div>
+
+<script>
+const DATA = {"sessions":[{"title":"การประชุมระดมสมอง Biochar Consortium ครั้งที่ 4: ห่วงโซ่คุณค่าของไบโอชาร์สำหรับการเกษตร","format":"Hybrid","onsite":52,"online":36,"total":88,"capacity":90,"util":57.8},{"title":"ข้าวคาร์บอนต่ำและพันธุ์ข้าวรักษ์โลกสู่อนาคตยั่งยืน","format":"Onsite","onsite":50,"online":0,"total":50,"capacity":90,"util":55.6},{"title":"การปรับตัวของเกษตรกรในการปลูกข้าวในสภาวะ Climate change","format":"Hybrid","onsite":21,"online":19,"total":40,"capacity":90,"util":23.3},{"title":"CE Design in Action: พลิกโฉมอุตสาหกรรมไทยสู่เศรษฐกิจหมุนเวียน","format":"Hybrid","onsite":20,"online":17,"total":37,"capacity":90,"util":22.2},{"title":"ขับเคลื่อนประเทศไทยสู่เศรษฐกิจคาร์บอนต่ำ: นโยบาย การเงิน และนวัตกรรมเพื่อการเปลี่ยนผ่านอย่างยั่งยืน","format":"Onsite","onsite":33,"online":0,"total":33,"capacity":376,"util":8.8},{"title":"เครื่องมือดิจิทัลสู่ Net Zero: จากนโยบายสู่การจัดการคาร์บอนในสถานประกอบการ","format":"Onsite","onsite":32,"online":0,"total":32,"capacity":150,"util":21.3},{"title":"เจาะลึกนวัตกรรมสู้ภัย ASF: จากไวรัสกลายพันธุ์สู่วัคซีนต้นแบบและทางรอดใหม่ของฟาร์มสุกร","format":"Onsite","onsite":32,"online":0,"total":32,"capacity":90,"util":35.6},{"title":"Circular Economy as a Business Opportunity drives Economic Growth","format":"Onsite","onsite":31,"online":0,"total":31,"capacity":376,"util":8.2},{"title":"เทคโนโลยีและนวัตกรรมโพรไบโอติกสู่การประยุกต์ใช้ในอุตสาหกรรม","format":"Onsite","onsite":29,"online":0,"total":29,"capacity":50,"util":58.0},{"title":"ถอดรหัสวิกฤตไมโครพลาสติกไทย : ตรวจวัดให้ชัด จัดการให้จริง เจาะลึกสถานการณ์ ผลกระทบ สู่มาตรฐานการตรวจวัดแห่งอนาคต","format":"Hybrid","onsite":14,"online":15,"total":29,"capacity":50,"util":28.0},{"title":"การพัฒนาอุตสาหกรรมไทยด้วยนวัตกรรมสีเขียว เพื่อมุ่งสู่สังคม แห่งอนาคตที่ยั่งยืนด้วยกลไก National Postdoctoral / Postgraduate System","format":"Onsite","onsite":27,"online":0,"total":27,"capacity":50,"util":54.0},{"title":"ความก้าวหน้าของเทคโนโลยี CCUS และบทบาทของเครือข่ายพันธมิตร ด้านการดักจับ ใช้ประโยชน์ และกักเก็บคาร์บอนแห่งประเทศไทย","format":"Onsite","onsite":26,"online":0,"total":26,"capacity":90,"util":28.9},{"title":"FlavorSERP: แพลตฟอร์มนวัตกรรมการวิจัยและพัฒนากลิ่นรสเพื่อสร้างมูลค่าให้อุตสาหกรรม","format":"Onsite","onsite":25,"online":0,"total":25,"capacity":50,"util":50.0},{"title":"เทคโนโลยีและนวัตกรรมการเพาะเลี้ยงสัตว์น้ำสู่อุตสาหกรรมคาร์บอนต่ำ","format":"Onsite","onsite":25,"online":0,"total":25,"capacity":400,"util":6.2},{"title":"Sustainable Aviation Fuel (SAF) Transition: พลังขับเคลื่อนการเปลี่ยนผ่านสู่อุตสาหกรรมการบินยั่งยืนและการบรรลุเป้าหมาย Net Zero","format":"Onsite","onsite":24,"online":0,"total":24,"capacity":90,"util":26.7},{"title":"Sustainable biomass nexus: ร่วมสร้างคุณค่าจากชีวมวลอย่างยั่งยืน","format":"Onsite","onsite":24,"online":0,"total":24,"capacity":90,"util":26.7},{"title":"จากห้องปฏิบัติการสู่การใช้งานจริง: เทคโนโลยีเอนไซม์และจุลินทรีย์เพื่อขับเคลื่อนอุตสาหกรรมชีวภาพและเศรษฐกิจคาร์บอนต่ำ","format":"Onsite","onsite":24,"online":0,"total":24,"capacity":90,"util":26.7},{"title":"The Role of Wood and Bamboo as a Sustainable Construction Material: Supporting Global Sustainability","format":"Hybrid","onsite":2,"online":21,"total":23,"capacity":90,"util":2.2},{"title":"CCUS และการกำจัดคาร์บอนในการปฏิบัติจริง เพื่อพาไทยสู่ Net-Zero","format":"Onsite","onsite":22,"online":0,"total":22,"capacity":90,"util":24.4},{"title":"เทคโนโลยีวัสดุขั้นสูงเพื่ออุตสาหกรรมสีเขียวและเมืองยั่งยืน","format":"Onsite","onsite":21,"online":0,"total":21,"capacity":90,"util":23.3},{"title":"ปฏิวัติสุขภาพจากภายใน:ออกแบบสุขภาพลำไส้ด้วยเทคโนโลยีใหม่เฉพาะบุคคล","format":"Onsite","onsite":21,"online":0,"total":21,"capacity":150,"util":14.0},{"title":"Net Zero: Beyond the Environment Shaping Lives and Economies","format":"Onsite","onsite":20,"online":0,"total":20,"capacity":376,"util":5.3},{"title":"โรงเรือนอัจฉริยะและโรงงานผลิตพืช ในโลกที่ถูกจำกัดด้วยสภาพภูมิอากาศ","format":"Onsite","onsite":19,"online":0,"total":19,"capacity":150,"util":12.7},{"title":"วัสดุนาโนที่เป็นมิตรต่อสิ่งแวดล้อม: นวัตกรรมจากของเสียสู่คุณค่าในเวชสำอาง ผลิตภัณฑ์เสริมอาหาร และการแพทย์อย่างยั่งยืน","format":"Onsite","onsite":19,"online":0,"total":19,"capacity":50,"util":38.0},{"title":"The Great Shift: ปรับทิศทางจากชิ้นส่วนยานยนต์สู่เครื่องมือแพทย์","format":"Onsite","onsite":18,"online":0,"total":18,"capacity":90,"util":20.0},{"title":"Climate Justice & Greenwashing: From Lab to Law","format":"Onsite","onsite":15,"online":0,"total":15,"capacity":376,"util":4.0},{"title":"Green Steel: Sustainable Engineering Material for the Next Move","format":"Onsite","onsite":15,"online":0,"total":15,"capacity":90,"util":16.7},{"title":"จากนโยบายสู่การปฏิบัติ: โรงไฟฟ้าไทยกับการเปลี่ยนผ่านสู่ความเป็นกลางทางคาร์บอน ที่ยั่งยืน","format":"Onsite","onsite":15,"online":0,"total":15,"capacity":100,"util":15.0},{"title":"ฐานข้อมูลวัฏจักรชีวิตแห่งชาติ: โครงสร้างพื้นฐานเพื่อการเปลี่ยนผ่านสู่อุตสาหกรรมยั่งยืนและนวัตกรรมสีเขียว","format":"Onsite","onsite":15,"online":0,"total":15,"capacity":90,"util":16.7},{"title":"Safety Standard and interlaboratory on Nanotechnology  for sustainable economy","format":"Hybrid","onsite":3,"online":12,"total":15,"capacity":50,"util":6.0},{"title":"Beyond the Box: The Future of Packaging Labels - พลิกดีไซน์ฉลากไทย ก้าวล้ำไปกับนวัตกรรมรักษ์โลกตัวจริง","format":"Onsite","onsite":11,"online":0,"total":11,"capacity":30,"util":36.7},{"title":"ชี้เป้าฝุ่นแม่นยำ – ติดตามแก้ไข PM2.5 ตรงจุด : ยกระดับเทคโนโลยี e-Nose สู่เครือข่ายภาคสนาม","format":"Onsite","onsite":11,"online":0,"total":11,"capacity":90,"util":12.2},{"title":"ไผ่ : เมล็ดพันธุ์แห่งการพัฒนา Nature Positive และเศรษฐกิจชุมชน","format":"Onsite","onsite":11,"online":0,"total":11,"capacity":100,"util":11.0},{"title":"วิศวกรรมเพื่ออนาคต: การผลิตยุคใหม่และความท้าทายด้านความยั่งยืน","format":"Onsite","onsite":11,"online":0,"total":11,"capacity":50,"util":22.0},{"title":"[Online] Emerging Micropollutants in the Environment: Landscape, Technologies, and Integrated Solutions for Sustainable Management","format":"Online","onsite":0,"online":9,"total":9,"capacity":null,"util":null},{"title":"เซมิคอนดักเตอร์: พลังขับเคลื่อนการเปลี่ยนผ่านประเทศไทยสู่เศรษฐกิจสีเขียวและยั่งยืน","format":"Onsite","onsite":8,"online":0,"total":8,"capacity":150,"util":5.3},{"title":"บริการส่งเสริมนวัตกรรม เพื่อขับเคลื่อนการเปลี่ยนผ่านสู่โมเดลอุตสาหกรรมใหม่ ด้วย ESG","format":"Onsite","onsite":8,"online":0,"total":8,"capacity":100,"util":8.0},{"title":"การยกระดับระบบประปาหมู่บ้านตามเป้าหมาย SDG 6: เทคโนโลยีบำบัดน้ำเพื่อความยั่งยืน และการขยายผล","format":"Onsite","onsite":7,"online":0,"total":7,"capacity":100,"util":7.0},{"title":"บทบาทธนาคารอาหารในการขับเคลื่อนสังคมไทยอย่างยั่งยืน","format":"Onsite","onsite":6,"online":0,"total":6,"capacity":90,"util":6.7},{"title":"ลดคาร์บอนด้วยสติ: นวัตกรรม DSM กับการขับเคลื่อนกองยานพาหนะอย่างยั่งยืน","format":"Onsite","onsite":3,"online":0,"total":3,"capacity":50,"util":6.0}],"daily":[{"date":"2026-03-09","count":24},{"date":"2026-03-10","count":29},{"date":"2026-03-11","count":19},{"date":"2026-03-12","count":11},{"date":"2026-03-13","count":10},{"date":"2026-03-14","count":6},{"date":"2026-03-15","count":1},{"date":"2026-03-16","count":23},{"date":"2026-03-17","count":39},{"date":"2026-03-18","count":41},{"date":"2026-03-19","count":36},{"date":"2026-03-20","count":23},{"date":"2026-03-21","count":5},{"date":"2026-03-22","count":5},{"date":"2026-03-23","count":24},{"date":"2026-03-24","count":20},{"date":"2026-03-25","count":60},{"date":"2026-03-26","count":47},{"date":"2026-03-27","count":68},{"date":"2026-03-28","count":15},{"date":"2026-03-29","count":1}]};
+
+// Utility functions
+function shortTitle(t, max=45) {
+  // Strip [Online] prefix
+  t = t.replace(/^\[Online\]\s*/,'');
+  return t.length > max ? t.slice(0, max) + '…' : t;
+}
+
+function utilClass(u) {
+  if (u >= 40) return 'util-high';
+  if (u >= 20) return 'util-mid';
+  return 'util-low';
+}
+function utilTextClass(u) {
+  if (u >= 40) return 'util-high-text';
+  if (u >= 20) return 'util-mid-text';
+  return 'util-low-text';
+}
+
+// Chart defaults
+Chart.defaults.color = '#6b8cba';
+Chart.defaults.font.family = "'IBM Plex Sans Thai', 'Sarabun', sans-serif";
+Chart.defaults.font.size = 12;
+
+// Daily chart
+const dailyLabels = DATA.daily.map(d => {
+  const dt = new Date(d.date);
+  return `${dt.getDate()} มี.ค.`;
+});
+const dailyCounts = DATA.daily.map(d => d.count);
+
+// Running total for area
+const cumulativeCounts = [];
+let cum = 0;
+dailyCounts.forEach(c => { cum += c; cumulativeCounts.push(cum); });
+
+new Chart(document.getElementById('dailyChart'), {
+  type: 'bar',
+  data: {
+    labels: dailyLabels,
+    datasets: [
+      {
+        label: 'ลงทะเบียนใหม่',
+        data: dailyCounts,
+        backgroundColor: (ctx) => {
+          const val = ctx.raw;
+          if (val >= 50) return 'rgba(0,255,200,0.7)';
+          if (val >= 30) return 'rgba(0,200,255,0.6)';
+          return 'rgba(0,200,255,0.35)';
+        },
+        borderRadius: 4,
+        yAxisID: 'y',
+      },
+      {
+        label: 'สะสม',
+        data: cumulativeCounts,
+        type: 'line',
+        borderColor: '#f0b429',
+        backgroundColor: 'rgba(240,180,41,0.08)',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: '#f0b429',
+        tension: 0.4,
+        fill: false,
+        yAxisID: 'y2',
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top', labels: { boxWidth: 12, padding: 16 } }, tooltip: { mode: 'index' } },
+    scales: {
+      x: { grid: { color: 'rgba(26,46,74,0.8)' }, ticks: { maxRotation: 0 } },
+      y: { grid: { color: 'rgba(26,46,74,0.8)' }, position: 'left', title: { display: true, text: 'ลงทะเบียนต่อวัน' } },
+      y2: { grid: { display: false }, position: 'right', title: { display: true, text: 'สะสม' }, ticks: { color: '#f0b429' } }
+    }
+  }
+});
+
+// Top 7 by registration
+const top7 = [...DATA.sessions].sort((a,b)=>b.total-a.total).slice(0,7);
+const top7Labels = top7.map(s => shortTitle(s.title, 32));
+
+new Chart(document.getElementById('top7RegChart'), {
+  type: 'bar',
+  data: {
+    labels: top7Labels,
+    datasets: [
+      { label: 'Onsite', data: top7.map(s=>s.onsite), backgroundColor: 'rgba(0,200,255,0.7)', borderRadius: 4 },
+      { label: 'Online', data: top7.map(s=>s.online), backgroundColor: 'rgba(168,85,247,0.7)', borderRadius: 4 }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 10 } },
+      tooltip: {
+        callbacks: {
+          afterTitle: (items) => {
+            const idx = items[0].dataIndex;
+            return `รวม: ${top7[idx].total} ที่นั่ง`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: { stacked: true, grid: { color: 'rgba(26,46,74,0.8)' } },
+      y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+// Top 7 by utilization
+const top7util = [...DATA.sessions].filter(s=>s.util!==null).sort((a,b)=>b.util-a.util).slice(0,7);
+const top7uLabels = top7util.map(s => shortTitle(s.title, 32));
+
+new Chart(document.getElementById('top7UtilChart'), {
+  type: 'bar',
+  data: {
+    labels: top7uLabels,
+    datasets: [{
+      label: 'Util %',
+      data: top7util.map(s=>s.util),
+      backgroundColor: top7util.map(s => {
+        if (s.util >= 50) return 'rgba(0,255,200,0.75)';
+        if (s.util >= 30) return 'rgba(240,180,41,0.75)';
+        return 'rgba(255,107,53,0.75)';
+      }),
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: (item) => {
+            const s = top7util[item.dataIndex];
+            return ` ${s.util}% (${s.onsite}/${s.capacity} ที่นั่ง)`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: { max: 100, grid: { color: 'rgba(26,46,74,0.8)' }, ticks: { callback: v => v + '%' } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+// Main table
+const tbody = document.getElementById('mainTable');
+DATA.sessions.forEach((s, i) => {
+  const fmtClass = s.format === 'Hybrid' ? 'fmt-hybrid' : s.format === 'Online' ? 'fmt-online' : 'fmt-onsite';
+  const utilHtml = s.util !== null ? `
+    <div class="util-bar-wrap">
+      <div class="util-bar-bg"><div class="util-bar-fill ${utilClass(s.util)}" style="width:${Math.min(s.util,100)}%"></div></div>
+      <div class="util-pct ${utilTextClass(s.util)}">${s.util}%</div>
+    </div>` : '<span style="color:var(--text-dim);font-size:12px">—</span>';
+  const capHtml = s.capacity !== null ? s.capacity.toLocaleString() : '<span style="color:var(--text-dim)">ไม่จำกัด</span>';
+  tbody.innerHTML += `<tr>
+    <td class="rank-num">${i+1}</td>
+    <td class="topic-name">${s.title.replace(/^\[Online\]\s*/,'')}</td>
+    <td><span class="format-badge ${fmtClass}">${s.format}</span></td>
+    <td class="num-cell num-onsite">${s.onsite > 0 ? s.onsite : '—'}</td>
+    <td class="num-cell num-online">${s.online > 0 ? s.online : '—'}</td>
+    <td class="num-cell num-total">${s.total}</td>
+    <td class="num-cell" style="color:var(--text-muted)">${capHtml}</td>
+    <td>${utilHtml}</td>
+  </tr>`;
+});
+
+// Util detail table
+const utilSessions = [...DATA.sessions].filter(s=>s.util!==null).sort((a,b)=>b.util-a.util);
+const utbody = document.getElementById('utilTable');
+utilSessions.forEach((s, i) => {
+  utbody.innerHTML += `<tr>
+    <td class="rank-num">${i+1}</td>
+    <td class="topic-name">${s.title}</td>
+    <td class="num-cell num-onsite">${s.onsite}</td>
+    <td class="num-cell" style="color:var(--text-muted)">${s.capacity}</td>
+    <td>
+      <div class="util-bar-wrap">
+        <div class="util-bar-bg"><div class="util-bar-fill ${utilClass(s.util)}" style="width:${Math.min(s.util,100)}%"></div></div>
+        <div class="util-pct ${utilTextClass(s.util)}">${s.util}%</div>
+      </div>
+    </td>
+  </tr>`;
+});
+
+// Util rank list (all onsite sessions)
+const urlList = document.getElementById('utilRankList');
+utilSessions.forEach((s, i) => {
+  const fmtClass = s.format === 'Hybrid' ? 'fmt-hybrid' : 'fmt-onsite';
+  urlList.innerHTML += `
+    <div class="util-rank-item">
+      <div class="util-rank-n">${i+1}</div>
+      <div class="util-rank-label">
+        ${s.title.replace(/^\[Online\]\s*/,'')}
+        <small><span class="format-badge ${fmtClass}" style="font-size:10px;padding:1px 7px">${s.format}</span> &nbsp; ${s.onsite} / ${s.capacity} ที่นั่ง</small>
+      </div>
+      <div class="util-rank-pct ${utilTextClass(s.util)}">${s.util}%</div>
+      <div class="util-rank-bar-bg">
+        <div class="util-rank-bar-fill" style="width:${Math.min(s.util,100)}%; background:${s.util>=40?'linear-gradient(90deg,#00c8ff,#00ffc8)':s.util>=20?'linear-gradient(90deg,#f0b429,#ff9a3c)':'linear-gradient(90deg,#ff6b35,#e44)'}"></div>
+      </div>
+    </div>`;
+});
+
+// Insights
+const insights = [
+  {
+    icon: '🏆',
+    title: 'หัวข้อยอดนิยมอันดับ 1',
+    body: '<strong>Biochar Consortium</strong> ครองอันดับ 1 ด้วย <strong>88 ที่นั่ง</strong> (Hybrid) สูงกว่าอันดับ 2 ถึง 76% และมี Util% สูงถึง 57.8% — สะท้อนความสนใจด้านเกษตรคาร์บอนต่ำอย่างแรงกล้า',
+    color: '#f0b429'
+  },
+  {
+    icon: '💻',
+    title: 'Online โดดเด่นใน Hybrid Sessions',
+    body: 'หัวข้อ <strong>Wood & Bamboo</strong> มีผู้เลือก Online สูงถึง <strong>91% ของยอดรวม</strong> (21/23 คน) ขณะที่ Biochar Hybrid มี Online 41% — ชี้ว่าเนื้อหาด้านวัสดุก่อสร้างเหมาะกับรูปแบบ Online มากกว่า',
+    color: '#a855f7'
+  },
+  {
+    icon: '⚠️',
+    title: 'Sessions ที่ควรเร่งโปรโมต',
+    body: 'หัวข้อในห้องใหญ่ (ที่นั่ง 376+) เช่น <strong>Carbon Low Economy</strong>, <strong>Circular Economy</strong>, และ <strong>Net Zero Beyond</strong> มี Util ต่ำกว่า 10% ยังมีที่นั่งว่างเหลือมาก ควรกระตุ้นการลงทะเบียนเพิ่ม',
+    color: '#ff6b35'
+  },
+  {
+    icon: '📌',
+    title: 'หัวข้อขนาดเล็กที่เต็มเร็ว',
+    body: '<strong>Probiotic Technology</strong> (50 ที่นั่ง) มี Util สูงสุด <strong>58%</strong> และ <strong>Biochar Onsite</strong> อยู่ที่ <strong>57.8%</strong> — ห้องขนาดเล็ก-กลางกำลังได้รับความนิยมสูง อาจพิจารณาเพิ่มที่นั่ง',
+    color: '#00ffc8'
+  },
+  {
+    icon: '📈',
+    title: 'แนวโน้มการลงทะเบียน',
+    body: 'ผู้ลงทะเบียนสูงสุดใน <strong>27 มี.ค.</strong> (68 คน) ก่อนงานเริ่ม 3 วัน บ่งชี้ว่าการประชาสัมพันธ์ระยะใกล้งานได้ผลดี ยอดสะสมโดดขึ้นชัดในสัปดาห์สุดท้าย',
+    color: '#00c8ff'
+  },
+  {
+    icon: '🌾',
+    title: 'กลุ่มเนื้อหายอดนิยม: เกษตร & ชีวภาพ',
+    body: 'หัวข้อด้าน <strong>เกษตร-ชีวภาพ</strong> ครอง Top 3 (Biochar, ข้าว, Climate Farming) สะท้อนความสนใจของผู้เข้าร่วมใน Sustainability ด้านอาหารและการเกษตร ชัดเจนกว่าด้านอุตสาหกรรมหนัก',
+    color: '#00ffc8'
+  }
+];
+
+const grid = document.getElementById('insightsGrid');
+insights.forEach(ins => {
+  grid.innerHTML += `<div class="insight-card" style="--ic:${ins.color}">
+    <div class="insight-icon">${ins.icon}</div>
+    <div class="insight-title">${ins.title}</div>
+    <div class="insight-body">${ins.body}</div>
+  </div>`;
+});
+</script>
+</body>
+</html>
